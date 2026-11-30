@@ -6,9 +6,25 @@ from sqlalchemy.engine import URL, make_url
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+app_version = (
+    Path(__file__).resolve().parent.parent.joinpath("VERSION")
+    .read_text(encoding="utf-8")
+    .strip()
+)
+if not app_version:
+    raise ValueError("VERSION must not be empty")
+
 backend = os.getenv("NETPULSE_BACKEND", "memory")
 if backend not in {"memory", "mysql"}:
     raise ValueError("NETPULSE_BACKEND must be memory or mysql")
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "NETPULSE_CORS_ORIGINS", "http://localhost:5173"
+    ).split(",")
+    if origin.strip()
+]
 
 
 def database_url() -> URL:

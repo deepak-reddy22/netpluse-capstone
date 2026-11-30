@@ -1,5 +1,7 @@
 # NetPulse
 
+Current full-stack release version: `1.1.0` (see [VERSION](VERSION)).
+
 NetPulse is a small FastAPI modular monolith for registering network devices and
 recording an alert when a device changes from online to offline. It simulates
 monitoring state only; it does not ping devices. By default, data live in memory
@@ -79,6 +81,29 @@ one application and process. The route dependencies select a repository without
 changing the service's alert rule. In SQL mode each request uses one transaction,
 so the status change and its alert commit or roll back together.
 
+## Run the React dashboard
+
+The React + TypeScript + Vite frontend lives in `frontend/`. It provides a
+device inventory, device registration and status controls, health status, and
+an alert history view using the API contract above.
+
+1. Start the API using the quick-start instructions above.
+2. In a second terminal:
+
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env
+   npm run dev
+   ```
+
+3. Open [http://localhost:5173](http://localhost:5173).
+
+The frontend reads `VITE_API_BASE_URL` from `frontend/.env`, defaulting to
+`http://localhost:8000`. The API allows `http://localhost:5173` by default.
+Set `NETPULSE_CORS_ORIGINS` in the root `.env` to a comma-separated list when
+using another frontend origin. Never commit either `.env` file.
+
 ## Run with MySQL
 
 1. Create a dedicated MySQL database (`netpulse_db`) and grant a dedicated
@@ -113,3 +138,26 @@ The latter runs migrations on a temporary SQLite database, not your MySQL data:
 ```bash
 python -m pytest -q
 ```
+
+Build and lint the frontend from `frontend/`:
+
+```bash
+npm run build
+npm run lint
+```
+
+## Versioning and releases
+
+`VERSION` is the release source of truth; keep the version in
+`frontend/package.json` synchronized. The backend baseline is tagged
+`v1.0.0-backend`. After reviewing and committing a complete full-stack release,
+create an annotated tag and push the branch and tags:
+
+```bash
+git tag -a v1.1.0 -m "Release v1.1.0: NetPulse full-stack dashboard"
+git push origin main --tags
+```
+
+Use semantic versioning: PATCH for compatible fixes, MINOR for compatible
+features, and MAJOR for breaking API changes. Commit version metadata and the
+release implementation before creating the release tag.
