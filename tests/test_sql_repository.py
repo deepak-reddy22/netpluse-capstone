@@ -1,7 +1,7 @@
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker
 
 from app.models import DeviceCreate, DeviceStatus
@@ -41,3 +41,19 @@ def test_transitions_persist_across_sessions(sessions):
         DeviceService(MySqlDeviceRepository(db)).register(device)
     with pytest.raises(DeviceAlreadyExistsError), sessions.begin() as db:
         MySqlDeviceRepository(db).add_device(registered)
+
+
+def test_location_migration_can_downgrade_and_upgrade(tmp_path, monkeypatch):
+    url = f"sqlite:///{tmp_path / 'migration.db'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config("alembic.ini")
+    engine = create_engine(url)
+    try:
+        command.upgrade(config, "head")
+        assert "location" in {column["name"] for column in inspect(engine).get_columns("devices")}
+        command.downgrade(config, "-1")
+        assert "location" not in {column["name"] for column in inspect(engine).get_columns("devices")}
+        command.upgrade(config, "head")
+        assert "location" in {column["name"] for column in inspect(engine).get_columns("devices")}
+    finally:
+        engine.dispose()

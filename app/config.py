@@ -15,8 +15,13 @@ if not app_version:
     raise ValueError("VERSION must not be empty")
 
 backend = os.getenv("NETPULSE_BACKEND", "memory")
-if backend not in {"memory", "mysql"}:
-    raise ValueError("NETPULSE_BACKEND must be memory or mysql")
+if backend not in {"memory", "mysql", "mongodb"}:
+    raise ValueError("NETPULSE_BACKEND must be memory, mysql or mongodb")
+
+mongodb_uri = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+mongodb_db_name = os.getenv("MONGODB_DB_NAME", "netpulse_db")
+devices_collection = os.getenv("DEVICES_COLLECTION", "devices")
+alerts_collection = os.getenv("ALERTS_COLLECTION", "alerts")
 
 cors_origins = [
     origin.strip()

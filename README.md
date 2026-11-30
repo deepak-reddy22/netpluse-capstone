@@ -5,7 +5,8 @@ Current full-stack release version: `1.1.0` (see [VERSION](VERSION)).
 NetPulse is a small FastAPI modular monolith for registering network devices and
 recording an alert when a device changes from online to offline. It simulates
 monitoring state only; it does not ping devices. By default, data live in memory
-and are cleared on restart. Select MySQL for persistent devices and alerts.
+and are cleared on restart. Select MySQL or MongoDB for persistent devices and
+alerts.
 
 ## Quick start (no database required)
 
@@ -81,6 +82,11 @@ one application and process. The route dependencies select a repository without
 changing the service's alert rule. In SQL mode each request uses one transaction,
 so the status change and its alert commit or roll back together.
 
+MongoDB uses the same service and repository interface. Device and alert writes
+are separate operations in MongoDB: unlike SQL mode, a failed alert write cannot
+roll back a status change, and simultaneous status updates can generate duplicate
+alerts. Use MySQL when atomic transitions are required.
+
 ## Run the React dashboard
 
 The React + TypeScript + Vite frontend lives in `frontend/`. It provides a
@@ -130,10 +136,37 @@ the generated operations. On a **disposable lab database**, test the second
 revision with `alembic downgrade -1`, then `alembic upgrade head`; downgrading
 discards any values in the location column.
 
+## Run with MongoDB
+
+1. Start a MongoDB server and create a database user with access to the chosen
+   database. Local development can use a server at `mongodb://localhost:27017`.
+2. Copy `.env.example` to `.env` if needed. Set `NETPULSE_BACKEND=mongodb`,
+   `MONGODB_URI`, `MONGODB_DB_NAME`, `DEVICES_COLLECTION`, and
+   `ALERTS_COLLECTION`. Keep credentials in the local `.env`, not Git.
+3. Install dependencies, then initialize and inspect the collections and indexes:
+
+   ```bash
+   python -m pip install -r requirements.txt
+   python -m app.db.init_mongo
+   ```
+
+   The command creates a unique index on `devices.device_id` and indexes on
+   `alerts.device_id` and `alerts.timestamp`. It can safely be run again.
+   The API also ensures these indexes at startup and fails to start if MongoDB
+   is unreachable or existing data violates the unique index.
+4. Start `uvicorn app.main:app --reload`, run the offline alert flow, restart the
+   API, and check `GET /devices` and `GET /alerts` to verify persistence.
+
+Existing device documents without a `location` field remain readable; a
+`location` field may be stored in MongoDB but is not exposed by the current API.
+MongoDB writes status and alerts separately and does not provide the MySQL
+transaction guarantees described above.
+
 ## Tests
 
-Run the service tests and the SQL repository test from the project root.
-The latter runs migrations on a temporary SQLite database, not your MySQL data:
+Run the tests from the project root. SQL repository and migration tests use a
+temporary SQLite database; MongoDB repository tests use an in-memory mock.
+Neither substitutes for verifying against a running MySQL or MongoDB server:
 
 ```bash
 python -m pytest -q

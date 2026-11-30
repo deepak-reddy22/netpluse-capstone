@@ -7,6 +7,7 @@
 - Keep API calls in `frontend/src/api/` and use `VITE_API_BASE_URL` from `frontend/.env`.
 - Match frontend request and response types to the Pydantic models in `app/models.py`.
 - The existing API supports device registration, listing, status updates, health checks, and alert listing. Do not invent unsupported API operations.
+- Preserve the memory, MySQL, and MongoDB repository backends and their shared service contract. SQL status and alert writes share a transaction; MongoDB writes do not.
 
 ## Frontend conventions
 

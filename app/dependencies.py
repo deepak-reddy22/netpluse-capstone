@@ -7,6 +7,7 @@ from app.config import backend
 from app.db.session import get_db
 from app.repositories.device_repository import DeviceRepository, InMemoryDeviceRepository
 from app.repositories.mysql_device_repository import MySqlDeviceRepository
+from app.repositories.mongo_device_repository import MongoDeviceRepository
 from app.services.device_service import DeviceService
 
 
@@ -21,7 +22,16 @@ def sql_repository(request: Request, db: Annotated[Session, Depends(get_db, scop
     return MySqlDeviceRepository(db, lock_devices=request.method == "PATCH")
 
 
-Repo = Annotated[DeviceRepository, Depends(sql_repository if backend == "mysql" else memory_repository)]
+def mongo_repository(request: Request) -> DeviceRepository:
+    return MongoDeviceRepository(request.app.state.mongo_db)
+
+
+repository_provider = {
+    "memory": memory_repository,
+    "mysql": sql_repository,
+    "mongodb": mongo_repository,
+}[backend]
+Repo = Annotated[DeviceRepository, Depends(repository_provider)]
 
 
 def get_service(repository: Repo) -> DeviceService:

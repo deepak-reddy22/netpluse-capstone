@@ -355,7 +355,7 @@ function Overview({
           accent="red"
         />
         <StatCard
-          label="Active alerts"
+          label="Recorded alerts"
           value={loading ? '—' : alerts.length}
           icon="◉"
           accent="amber"

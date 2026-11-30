@@ -7,3 +7,5 @@ SQLAlchemy>=2.0,<3
 PyMySQL[rsa]>=1.1,<2
 alembic>=1.13,<2
 python-dotenv>=1,<2
+pymongo>=4.6,<5
+mongomock>=4.1,<5
