@@ -179,6 +179,57 @@ npm run build
 npm run lint
 ```
 
+## Standalone saga lab
+
+The exercises in `app/sagas/` demonstrate orchestration, compensations,
+idempotent step receipts, a transactional outbox, and event choreography.
+They are deliberately separate from the main API and its memory, MySQL and
+MongoDB repositories. The lab records **simulated** nodes, probe slots and
+alert rules in its own tables; it does not provision real devices or send
+notifications. It does not change devices shown in the React dashboard.
+
+From the repository root, activate the project virtual environment and run:
+
+```bash
+python -m app.sagas init
+python -m app.sagas start RTR-101 192.168.10.1 --offline-threshold 3
+# Copy the saga_id printed by start:
+python -m app.sagas status <saga_id>
+```
+
+By default the lab persists to `netpulse_sagas.db` in the current directory.
+For another SQLite database or a dedicated MySQL database, specify
+`--database-url` **before** the command every time, for example
+`python -m app.sagas --database-url sqlite:///./my-lab.db init`. Initialize a
+dedicated database before using it. The lab uses `create_all`, not Alembic
+migrations; it is intended for learning rather than production schema upgrades.
+Do not put database credentials in source control or shell history.
+
+Each successful step commits its simulated change, idempotency receipt, step
+log and outbox event together. If a later step fails, completed steps are
+compensated in reverse order. After three failed compensation attempts, the
+lab records a dead letter and an intervention event. Once the underlying
+problem is fixed, run `python -m app.sagas resume <saga_id>` to continue
+compensation. Use `continue <saga_id>` to resume a workflow interrupted during
+forward execution. Inspect the `saga_dead_letters` and `saga_outbox` tables
+for diagnostics; tracebacks can contain sensitive data.
+
+`app.sagas.outbox.publish_pending` is a single-worker, at-least-once publisher
+hook: provide a publisher callback and deduplicate downstream by the supplied
+event key. No background publisher is started automatically. The choreography
+example uses an in-process bus, in-memory incident state and an injected
+notification callback; it is not connected to the existing alert pipeline,
+and its deduplication state does not survive process restarts. Its
+`NotificationError` triggers up to three attempts and then a compensating
+event. The lab assumes one worker per saga and is not a distributed lock,
+durable broker, real probe allocator or production notification service.
+
+Run the exercises' automated checks with:
+
+```bash
+python -m pytest tests/sagas -q
+```
+
 ## Versioning and releases
 
 `VERSION` is the release source of truth; keep the version in
